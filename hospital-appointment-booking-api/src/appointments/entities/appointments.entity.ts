@@ -1,13 +1,4 @@
-import {
-    Column,
-    CreateDateColumn,
-    Entity,
-    Index,
-    JoinColumn,
-    ManyToOne,
-    PrimaryGeneratedColumn,
-    UpdateDateColumn,
-} from 'typeorm';
+import {Column,CreateDateColumn,Entity,Index,JoinColumn,ManyToOne,PrimaryGeneratedColumn,UpdateDateColumn} from 'typeorm';
 import type { Relation } from 'typeorm';
 import { Patients } from '../../patients/entities/patients.entity.js';
 import { Slots } from '../../slots/entities/slots.entity.js';

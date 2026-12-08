@@ -1,10 +1,4 @@
-import {
-    BadRequestException,
-    ConflictException,
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
 import { Patients } from './entities/patients.entity.js';
@@ -106,23 +100,36 @@ export class PatientsService {
         return patient;
     }
 
+
     async updatePatient(id: number, dto: UpdatePatientDto, current: CurrentUser) {
         await this.getPatientById(id, current);
 
         const changes: {
             bloodGroup?: BloodGroup;
-            address?: string;
-            emergencyContact?: string;
+            address?: string | null;
+            emergencyContact?: string | null;
         } = {};
-        if (dto.bloodGroup !== undefined) changes.bloodGroup = dto.bloodGroup;
-        if (dto.address !== undefined) changes.address = dto.address;
-        if (dto.emergencyContact !== undefined) {
-            changes.emergencyContact = dto.emergencyContact;
+
+        if (dto.bloodGroup !== undefined) {
+            changes.bloodGroup = dto.bloodGroup;
         }
+
+        if (dto.address !== undefined) {
+            changes.address = dto.address === '' ? null : dto.address;
+        }
+
+        if (dto.emergencyContact !== undefined) {
+            changes.emergencyContact =
+                dto.emergencyContact === '' ? null : dto.emergencyContact;
+        }
+
         if (Object.keys(changes).length === 0) {
             throw new BadRequestException('No fields to update');
         }
+
         await this.patientRepo.update(id, changes);
+
         return this.getPatientById(id, current);
     }
+
 }

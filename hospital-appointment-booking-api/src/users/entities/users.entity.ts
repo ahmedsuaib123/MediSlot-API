@@ -49,20 +49,23 @@ export class Users {
 
   @Column({
     type: 'int',
+    nullable: true,
   })
-  age: number;
+  age: number | null;
 
   @Column({
     type: 'enum',
     enum: Gender,
+    nullable: true,
   })
-  gender: Gender;
+  gender: Gender | null;
 
   @Column({
     type: 'enum',
     enum: BloodGroup,
+    nullable: true,
   })
-  bloodgroup: BloodGroup;
+  bloodgroup: BloodGroup | null;
 
   @Column({
     type: 'enum',
@@ -82,6 +85,27 @@ export class Users {
     default: true,
   })
   isActive: boolean;
+
+  @Column({
+    name: 'is_email_verified',
+    type: 'boolean',
+    default: true,
+  })
+  isEmailVerified: boolean;
+
+  @Column({
+    name: 'deactivated_at',
+    type: 'timestamp',
+    nullable: true,
+  })
+  deactivatedAt: Date | null;
+
+  @Column({
+    name: 'token_version',
+    type: 'int',
+    default: 0,
+  })
+  tokenVersion: number;
 
   @CreateDateColumn({
     name: 'created_at',

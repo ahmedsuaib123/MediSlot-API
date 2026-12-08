@@ -1,7 +1,13 @@
-import { IsOptional,IsString,isString } from "class-validator";
-import {PaginationDto} from '../../common/pagination.dto.js';
+import { IsOptional, IsString } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { PaginationDto } from '../../common/pagination.dto.js';
 
-export class ListPatientsDto extends PaginationDto{
-    @IsOptional() @IsString()
-    search?: string;
+export class ListPatientsDto extends PaginationDto {
+  @ApiPropertyOptional({
+    description: 'Search patients by matching text',
+    example: 'John',
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
 }
