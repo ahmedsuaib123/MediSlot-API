@@ -423,18 +423,6 @@ export class SlotsService {
     return slots.map((slot) => this.formatSlot(slot));
   }
 
-<<<<<<< HEAD
-    async updateSlot(id: number, slot: UpdateSlotDto) {
-        try {
-            const existingSlot = await this.slotRepo.findOne({
-    where: {
-        slotid: id,
-    },
-    relations: {
-        doctor: true,
-    },
-});
-=======
   async getAllAvailableSlots() {
     const slots = await this.slotRepo.find({
       where: {
@@ -446,7 +434,6 @@ export class SlotsService {
         },
       },
     });
->>>>>>> d974462 (Updated)
 
     const futureSlots = slots
       .filter((slot) => this.isFutureSlot(slot))

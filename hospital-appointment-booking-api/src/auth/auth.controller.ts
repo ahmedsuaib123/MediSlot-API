@@ -1,21 +1,14 @@
-<<<<<<< HEAD
-import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
-=======
 import {Body,Controller,Get,HttpCode,Post,Req} from '@nestjs/common';
 import {ApiTags,ApiOperation,ApiResponse,ApiBearerAuth,ApiBody,ApiUnauthorizedResponse} from '@nestjs/swagger';
->>>>>>> d974462 (Updated)
 import type { Request } from 'express';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dtos/register.dto.js';
 import { RegisterDoctorDto } from './dtos/register-doctor.dto.js';
 import { LoginDto } from './dtos/login.dto.js';
-<<<<<<< HEAD
-=======
 import { VerifyEmailDto } from './dtos/verify-email.dto.js';
 import { ResendOtpDto } from './dtos/resend-otp.dto.js';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto.js';
 import { ResetPasswordDto } from './dtos/reset-password.dto.js';
->>>>>>> d974462 (Updated)
 import { Public } from './public.decorator.js';
 
 @ApiTags('Authentication')
@@ -25,23 +18,15 @@ export class AuthController {
 
   @Public()
   @Post('register')
-<<<<<<< HEAD
-=======
   @ApiOperation({ summary: 'Register a new patient' })
   @ApiBody({ type: RegisterDto })
   @ApiResponse({ status: 201, description: 'Patient registered successfully. Verification OTP sent.' })
   @ApiResponse({ status: 400, description: 'Invalid registration data.' })
   @ApiResponse({ status: 409, description: 'Email already exists.' })
->>>>>>> d974462 (Updated)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
-<<<<<<< HEAD
-  @Public()
-  @Post('login')
-  @HttpCode(200)
-=======
   @Public()
   @Post('register/doctor')
   @ApiOperation({ summary: 'Register a new doctor' })
@@ -102,23 +87,17 @@ export class AuthController {
   @ApiBody({ type: LoginDto })
   @ApiResponse({ status: 200, description: 'Login successful. JWT access token returned.' })
   @ApiResponse({ status: 401, description: 'Invalid credentials or account not verified.' })
->>>>>>> d974462 (Updated)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
 
-  
   @Get('me')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get the currently authenticated user profile' })
   @ApiResponse({ status: 200, description: 'Authenticated user profile returned.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT token.' })
   me(@Req() req: Request) {
-<<<<<<< HEAD
-    const user = req.user as { id: number; email: string; role: string };
-=======
     const user = req.user as { id: number };
->>>>>>> d974462 (Updated)
     return this.authService.me(user.id);
   }
 }

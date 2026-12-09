@@ -62,21 +62,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
 
-<<<<<<< HEAD
-async validate(payload: any) {
-  console.log('JWT PAYLOAD:', payload);
-
-  return {
-    id: payload.id,
-    email: payload.email,
-    role: payload.role,
-  };
-=======
     return {
       id: user.userid,
       email: user.email,
       role: user.role,
     };
   }
->>>>>>> d974462 (Updated)
 }

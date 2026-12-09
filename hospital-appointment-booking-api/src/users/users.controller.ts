@@ -21,12 +21,6 @@ type AuthenticatedRequest = Request & {
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-<<<<<<< HEAD
-  
- 
-  @Post()
-  @Public()
-=======
   @Post()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new user' })
@@ -36,11 +30,9 @@ export class UsersController {
   @ApiResponse({ status: 409, description: 'User already exists.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT token.' })
   @ApiForbiddenResponse({ description: 'Only administrators can create users.' })
->>>>>>> d974462 (Updated)
   createUser(@Body() createUserDto: CreateUserDto) {
     return this.usersService.createUser(createUserDto);
   }
-
 
   @Get()
   @Roles(UserRole.ADMIN)
