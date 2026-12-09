@@ -13,12 +13,14 @@ import { AppointmentsModule } from './appointments/appointments.module.js';
 import { SlotsModule } from './slots/slots.module.js';
 import { EmailModule } from './email/email.module.js';
 
+const isProduction = process.env.NODE_ENV === 'production';
 const isTestEnvironment = process.env.NODE_ENV === 'test';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      ignoreEnvFile: isProduction,
       envFilePath: isTestEnvironment ? '.env.test' : '.env',
     }),
 
@@ -26,15 +28,27 @@ const isTestEnvironment = process.env.NODE_ENV === 'test';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
+
       useFactory: (configService: ConfigService) => ({
         type: 'postgres' as const,
+
         host: configService.get<string>('DB_HOST'),
-        port: Number(configService.get<string>('DB_PORT')),
+        port: Number(configService.get<string>('DB_PORT') || 5432),
+
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
+
         autoLoadEntities: true,
-        synchronize: true,
+
+        // Database schema is managed through TypeORM migrations.
+        // Never synchronize automatically.
+        synchronize: false,
+
+        // Production migrations will be executed explicitly.
+        migrationsRun: false,
+
+        logging: !isProduction,
       }),
     }),
 
@@ -46,6 +60,7 @@ const isTestEnvironment = process.env.NODE_ENV === 'test';
     SlotsModule,
     EmailModule,
   ],
+
   controllers: [AppController],
   providers: [AppService],
 })

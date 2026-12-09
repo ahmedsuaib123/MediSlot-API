@@ -1,11 +1,14 @@
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // Global request validation
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
@@ -14,6 +17,7 @@ async function bootstrap() {
     }),
   );
 
+  // Swagger API documentation
   const config = new DocumentBuilder()
     .setTitle('MediSlot Hospital Appointment Booking API')
     .setDescription(
@@ -35,7 +39,13 @@ async function bootstrap() {
 
   SwaggerModule.setup('api', app, document);
 
-  await app.listen(process.env.PORT ?? 3000);
+  // Render provides PORT dynamically.
+  // Listen on all network interfaces.
+  const port = Number(process.env.PORT) || 3000;
+
+  await app.listen(port, '0.0.0.0');
+
+  console.log(`MediSlot API running on port ${port}`);
 }
 
 bootstrap();
