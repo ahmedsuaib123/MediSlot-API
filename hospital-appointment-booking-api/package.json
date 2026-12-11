@@ -6,7 +6,6 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
@@ -25,8 +24,7 @@
     "migration:run": "typeorm-ts-node-esm migration:run -d src/database/data-source.ts",
     "migration:show": "typeorm-ts-node-esm migration:show -d src/database/data-source.ts",
     "migration:run:prod": "typeorm-ts-node-esm migration:run -d src/database/render-data-source.ts"
-  }
-  ,
+  },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
@@ -46,6 +44,7 @@
     "passport-jwt": "^4.0.1",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
+    "resend": "^6.43.2",
     "rxjs": "^7.8.1",
     "typeorm": "^1.1.2"
   },

@@ -10,8 +10,8 @@ import {
 
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import nodemailer from 'nodemailer';
-import type { Transporter } from 'nodemailer';
+
+import { Resend } from 'resend';
 
 import {
   EntityManager,
@@ -32,7 +32,7 @@ import {
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
 
-  private readonly transporter: Transporter;
+  private readonly resend: Resend;
   private readonly from: string;
 
   private readonly otpExpiryMinutes = 5;
@@ -47,59 +47,22 @@ export class EmailService {
     @InjectRepository(EmailOtp)
     private readonly otpRepo: Repository<EmailOtp>,
   ) {
-    const host = configService.get<string>('MAIL_HOST');
-    const port = Number(configService.get<string>('MAIL_PORT'));
-
-    const user = configService.get<string>('MAIL_USER');
-    const pass = configService.get<string>('MAIL_APP_PASSWORD');
-
-    const secure =
-      configService.get<string>('MAIL_SECURE') === 'true';
-
-    const fromName =
-      configService.get<string>('MAIL_FROM_NAME') ?? 'MediSlot';
+    const apiKey = configService.get<string>('RESEND_API_KEY');
 
     const fromEmail =
-      configService.get<string>('MAIL_FROM_EMAIL') ?? user;
+      configService.get<string>('RESEND_FROM_EMAIL') ??
+      'MediSlot <onboarding@resend.dev>';
 
-    if (!host || !port || !user || !pass || !fromEmail) {
-      this.logger.error('Email configuration is incomplete.');
+    if (!apiKey) {
+      this.logger.error('Resend API key is missing.');
 
       throw new InternalServerErrorException(
         'Email configuration is incomplete.',
       );
     }
 
-    this.from = `"${fromName}" <${fromEmail}>`;
-
-    this.transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: {
-        user,
-        pass,
-      },
-      connectionTimeout: 15000,
-      greetingTimeout: 15000,
-      socketTimeout: 20000,
-    });
-  }
-
-  async verifyConnection() {
-    try {
-      await this.transporter.verify();
-
-      this.logger.log('Email server connection verified.');
-    } catch (error: any) {
-      this.logger.error(
-        `Email connection failed: ${error?.code ?? 'UNKNOWN'} - ${error?.message ?? 'Unknown error'}`,
-      );
-
-      throw new InternalServerErrorException(
-        'Unable to connect to the email server.',
-      );
-    }
+    this.resend = new Resend(apiKey);
+    this.from = fromEmail;
   }
 
   async sendEmail(
@@ -108,22 +71,31 @@ export class EmailService {
     html: string,
   ) {
     try {
-      const result = await this.transporter.sendMail({
+      const { data, error } = await this.resend.emails.send({
         from: this.from,
-        to,
+        to: [to],
         subject,
         html,
       });
 
+      if (error) {
+        this.logger.error(
+          `Resend API rejected email: ${error.name} - ${error.message}`,
+        );
+
+        throw new Error(
+          `${error.name}: ${error.message}`,
+        );
+      }
+
       this.logger.log(
-        `Email accepted by SMTP server. Message ID: ${result.messageId}`,
+        `Email accepted by Resend. Message ID: ${data?.id ?? 'unknown'}`,
       );
 
-      return result;
+      return data;
     } catch (error: any) {
-      // Do not log passwords, OTPs, or authentication details.
       this.logger.error(
-        `Email sending failed: ${error?.code ?? 'UNKNOWN'} - ${error?.message ?? 'Unknown error'}`,
+        `Email sending failed: ${error?.message ?? 'Unknown error'}`,
       );
 
       throw new InternalServerErrorException(
