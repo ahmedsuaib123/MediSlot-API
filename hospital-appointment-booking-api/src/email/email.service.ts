@@ -1,9 +1,25 @@
-import {BadRequestException,HttpException,HttpStatus,Injectable,InternalServerErrorException,Logger} from '@nestjs/common';
+
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
-import { EntityManager,IsNull,MoreThanOrEqual,Repository} from 'typeorm';
+
+import {
+  EntityManager,
+  IsNull,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
+
 import { randomInt } from 'crypto';
 import * as bcrypt from 'bcrypt';
 
@@ -15,6 +31,7 @@ import {
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
+
   private readonly transporter: Transporter;
   private readonly from: string;
 
@@ -26,11 +43,13 @@ export class EmailService {
 
   constructor(
     configService: ConfigService,
+
     @InjectRepository(EmailOtp)
     private readonly otpRepo: Repository<EmailOtp>,
   ) {
     const host = configService.get<string>('MAIL_HOST');
     const port = Number(configService.get<string>('MAIL_PORT'));
+
     const user = configService.get<string>('MAIL_USER');
     const pass = configService.get<string>('MAIL_APP_PASSWORD');
 
@@ -44,6 +63,8 @@ export class EmailService {
       configService.get<string>('MAIL_FROM_EMAIL') ?? user;
 
     if (!host || !port || !user || !pass || !fromEmail) {
+      this.logger.error('Email configuration is incomplete.');
+
       throw new InternalServerErrorException(
         'Email configuration is incomplete.',
       );
@@ -59,6 +80,9 @@ export class EmailService {
         user,
         pass,
       },
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
     });
   }
 
@@ -67,10 +91,9 @@ export class EmailService {
       await this.transporter.verify();
 
       this.logger.log('Email server connection verified.');
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(
-        'Email server connection failed.',
-        error,
+        `Email connection failed: ${error?.code ?? 'UNKNOWN'} - ${error?.message ?? 'Unknown error'}`,
       );
 
       throw new InternalServerErrorException(
@@ -85,14 +108,23 @@ export class EmailService {
     html: string,
   ) {
     try {
-      await this.transporter.sendMail({
+      const result = await this.transporter.sendMail({
         from: this.from,
         to,
         subject,
         html,
       });
-    } catch (error) {
-      this.logger.error('Email sending failed.', error);
+
+      this.logger.log(
+        `Email accepted by SMTP server. Message ID: ${result.messageId}`,
+      );
+
+      return result;
+    } catch (error: any) {
+      // Do not log passwords, OTPs, or authentication details.
+      this.logger.error(
+        `Email sending failed: ${error?.code ?? 'UNKNOWN'} - ${error?.message ?? 'Unknown error'}`,
+      );
 
       throw new InternalServerErrorException(
         'Unable to send email. Please try again later.',
@@ -105,6 +137,7 @@ export class EmailService {
     purpose: OtpPurpose,
   ) {
     const otp = randomInt(100000, 1000000).toString();
+
     const otpHash = await bcrypt.hash(otp, 10);
 
     const now = new Date();
@@ -152,7 +185,9 @@ export class EmailService {
           where: {
             email,
             purpose,
-            created_at: this.createDateCondition(fifteenMinutesAgo),
+            created_at: this.createDateCondition(
+              fifteenMinutesAgo,
+            ),
           },
         });
 
@@ -167,7 +202,9 @@ export class EmailService {
           where: {
             email,
             purpose,
-            created_at: this.createDateCondition(twentyFourHoursAgo),
+            created_at: this.createDateCondition(
+              twentyFourHoursAgo,
+            ),
           },
         });
 
