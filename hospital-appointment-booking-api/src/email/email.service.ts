@@ -10,7 +10,6 @@ import {
 
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-
 import { Resend } from 'resend';
 
 import {
@@ -65,6 +64,42 @@ export class EmailService {
     this.from = fromEmail;
   }
 
+  // Verify Resend API access
+  async verifyConnection() {
+    try {
+      const { data, error } = await this.resend.domains.list();
+
+      if (error) {
+        this.logger.error(
+          `Resend verification failed: ${error.message}`,
+        );
+
+        throw new Error(error.message);
+      }
+
+      this.logger.log(
+        `Resend API connection verified. Domains found: ${
+          data?.data?.length ?? 0
+        }`,
+      );
+
+      return {
+        message: 'Resend API connection successful.',
+      };
+    } catch (error: any) {
+      this.logger.error(
+        `Resend connection check failed: ${
+          error?.message ?? 'Unknown error'
+        }`,
+      );
+
+      throw new InternalServerErrorException(
+        'Unable to verify email service connection.',
+      );
+    }
+  }
+
+  // Send email through Resend
   async sendEmail(
     to: string,
     subject: string,
@@ -89,13 +124,17 @@ export class EmailService {
       }
 
       this.logger.log(
-        `Email accepted by Resend. Message ID: ${data?.id ?? 'unknown'}`,
+        `Email accepted by Resend. Message ID: ${
+          data?.id ?? 'unknown'
+        }`,
       );
 
       return data;
     } catch (error: any) {
       this.logger.error(
-        `Email sending failed: ${error?.message ?? 'Unknown error'}`,
+        `Email sending failed: ${
+          error?.message ?? 'Unknown error'
+        }`,
       );
 
       throw new InternalServerErrorException(
@@ -104,6 +143,7 @@ export class EmailService {
     }
   }
 
+  // Generate and send OTP
   async generateAndSendOtp(
     email: string,
     purpose: OtpPurpose,
@@ -135,9 +175,12 @@ export class EmailService {
 
         if (latestOtp) {
           const elapsedSeconds =
-            (now.getTime() - latestOtp.created_at.getTime()) / 1000;
+            (now.getTime() -
+              latestOtp.created_at.getTime()) / 1000;
 
-          if (elapsedSeconds < this.resendCooldownSeconds) {
+          if (
+            elapsedSeconds < this.resendCooldownSeconds
+          ) {
             throw new HttpException(
               'Please wait before requesting another OTP.',
               HttpStatus.TOO_MANY_REQUESTS,
@@ -153,34 +196,40 @@ export class EmailService {
           now.getTime() - 24 * 60 * 60 * 1000,
         );
 
-        const requests15Minutes = await otpRepository.count({
-          where: {
-            email,
-            purpose,
-            created_at: this.createDateCondition(
-              fifteenMinutesAgo,
-            ),
-          },
-        });
+        const requests15Minutes =
+          await otpRepository.count({
+            where: {
+              email,
+              purpose,
+              created_at: this.createDateCondition(
+                fifteenMinutesAgo,
+              ),
+            },
+          });
 
-        if (requests15Minutes >= this.maxRequests15Minutes) {
+        if (
+          requests15Minutes >= this.maxRequests15Minutes
+        ) {
           throw new HttpException(
             'OTP request limit reached. Please try again later.',
             HttpStatus.TOO_MANY_REQUESTS,
           );
         }
 
-        const requests24Hours = await otpRepository.count({
-          where: {
-            email,
-            purpose,
-            created_at: this.createDateCondition(
-              twentyFourHoursAgo,
-            ),
-          },
-        });
+        const requests24Hours =
+          await otpRepository.count({
+            where: {
+              email,
+              purpose,
+              created_at: this.createDateCondition(
+                twentyFourHoursAgo,
+              ),
+            },
+          });
 
-        if (requests24Hours >= this.maxRequests24Hours) {
+        if (
+          requests24Hours >= this.maxRequests24Hours
+        ) {
           throw new HttpException(
             'Daily OTP request limit reached. Please try again tomorrow.',
             HttpStatus.TOO_MANY_REQUESTS,
@@ -192,7 +241,8 @@ export class EmailService {
           otp_hash: otpHash,
           purpose,
           expires_at: new Date(
-            now.getTime() + this.otpExpiryMinutes * 60 * 1000,
+            now.getTime() +
+              this.otpExpiryMinutes * 60 * 1000,
           ),
           attempts: 0,
           used_at: null,
@@ -241,6 +291,7 @@ export class EmailService {
     return MoreThanOrEqual(date);
   }
 
+  // Verify OTP
   async verifyOtp(
     email: string,
     otp: string,
@@ -264,6 +315,7 @@ export class EmailService {
     return true;
   }
 
+  // Verify OTP inside an existing transaction
   async verifyOtpInTransaction(
     manager: EntityManager,
     email: string,
@@ -290,7 +342,9 @@ export class EmailService {
       return 'Invalid or expired OTP.';
     }
 
-    if (otpRecord.expires_at.getTime() <= Date.now()) {
+    if (
+      otpRecord.expires_at.getTime() <= Date.now()
+    ) {
       return 'Invalid or expired OTP.';
     }
 
